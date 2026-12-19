@@ -31,6 +31,11 @@ function getJwksUrl(): URL {
     : new URL("http://localhost:3000/api/auth/jwks");
 }
 
+function getAuthOrigin(): string {
+  const authUrl = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+  return new URL(authUrl).origin;
+}
+
 const remoteJwks = createRemoteJWKSet(getJwksUrl(), {
   cooldownDuration: 30_000,
   timeoutDuration: 5_000,
@@ -56,16 +61,10 @@ export async function verifyToken(
   }
 
   try {
-    const issuer = process.env.JWT_ISSUER;
-    const audience = process.env.JWT_AUDIENCE;
-    const verificationOptions: Parameters<typeof jwtVerify>[2] = {};
-
-    if (issuer) {
-      verificationOptions.issuer = issuer;
-    }
-
-    if (audience) {
-      verificationOptions.audience = audience;
+    const authOrigin = getAuthOrigin();
+    const verificationOptions: Parameters<typeof jwtVerify>[2] = {
+      issuer: process.env.JWT_ISSUER ?? authOrigin,
+      audience: process.env.JWT_AUDIENCE ?? authOrigin,
     }
 
     const { payload } = await jwtVerify(token, remoteJwks, verificationOptions);
