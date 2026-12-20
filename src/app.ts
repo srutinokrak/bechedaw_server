@@ -10,6 +10,7 @@ import listingsRoutes from "./modules/listings/route.js";
 import ordersRoutes from "./modules/orders/route.js";
 import paymentsRoutes from "./modules/payments/route.js";
 import reviewsRoutes from "./modules/reviews/route.js";
+import analyticsRoutes from "./modules/analytics/route.js";
 
 const app = express();
 
@@ -58,6 +59,7 @@ app.use("/api/listings", listingsRoutes);
 app.use("/api/orders", ordersRoutes);
 app.use("/api/payments", paymentsRoutes);
 app.use("/api/reviews", reviewsRoutes);
+app.use("/api/analytics", analyticsRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ success: false, message: "Route not found" });

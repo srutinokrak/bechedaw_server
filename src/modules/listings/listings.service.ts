@@ -244,8 +244,69 @@ export async function deleteListing(
   await collection.deleteOne({ _id });
 }
 
-export async function listAdminListings(db: Db) {
-  return listingsModule.collection(db).find().sort({ createdAt: -1 }).toArray();
+export async function listAdminListings(db: Db, query: Record<string, unknown>) {
+  const statuses: readonly Listing["status"][] = [
+    "pending",
+    "approved",
+    "rejected",
+    "sold",
+    "active",
+  ];
+  const filter: Filter<Listing> = {};
+  const search = query.search;
+  const status = query.status;
+  const categoryId = query.categoryId;
+  const sellerId = query.sellerId;
+  const isFeatured = query.isFeatured;
+  const sortBy = query.sortBy ?? "createdAt";
+  const sortOrder = query.sortOrder ?? "desc";
+
+  if (search !== undefined) {
+    if (typeof search !== "string") throw new HttpError(400, "Search must be a string");
+    const searchText = search.trim();
+    if (searchText) {
+      const safeSearch = escapeRegex(searchText);
+      filter.$or = [
+        { title: { $regex: safeSearch, $options: "i" } },
+        { description: { $regex: safeSearch, $options: "i" } },
+      ];
+    }
+  }
+  if (status !== undefined) {
+    if (typeof status !== "string" || !statuses.includes(status as Listing["status"])) {
+      throw new HttpError(400, "Invalid listing status");
+    }
+    filter.status = status as Listing["status"];
+  }
+  if (categoryId !== undefined) {
+    if (typeof categoryId !== "string") throw new HttpError(400, "Category must be a string");
+    filter.categoryId = parseObjectId(categoryId).toHexString();
+  }
+  if (sellerId !== undefined) {
+    if (typeof sellerId !== "string" || !sellerId.trim()) {
+      throw new HttpError(400, "Seller ID must be a non-empty string");
+    }
+    filter.sellerId = sellerId.trim();
+  }
+  if (isFeatured !== undefined) {
+    if (isFeatured !== "true" && isFeatured !== "false") {
+      throw new HttpError(400, "Featured filter must be true or false");
+    }
+    filter.isFeatured = isFeatured === "true";
+  }
+  if (sortBy !== "createdAt" && sortBy !== "price" && sortBy !== "views") {
+    throw new HttpError(400, "Unsupported sort field");
+  }
+  if (sortOrder !== "asc" && sortOrder !== "desc") {
+    throw new HttpError(400, "Sort order must be asc or desc");
+  }
+
+  return listingsModule
+    .collection(db)
+    .find(filter)
+    .sort({ [sortBy]: sortOrder === "asc" ? 1 : -1 })
+    .limit(500)
+    .toArray();
 }
 
 export async function reviewListing(

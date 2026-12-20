@@ -48,7 +48,7 @@ export async function getMyListings(req: Request, res: Response): Promise<void> 
 
 export async function getAdminListings(req: Request, res: Response): Promise<void> {
   try {
-    const listings = await listAdminListings(req.database);
+    const listings = await listAdminListings(req.database, req.query);
     res.json({ success: true, listings });
   } catch (error) {
     sendControllerError(res, error, "Failed to fetch listings");

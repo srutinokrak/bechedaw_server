@@ -41,7 +41,15 @@ export async function patchMe(req: Request, res: Response): Promise<void> {
 
 export async function getUsers(req: Request, res: Response): Promise<void> {
   try {
-    res.json({ success: true, users: await listUsers(req.database, req.query.search) });
+    res.json({
+      success: true,
+      users: await listUsers(
+        req.database,
+        req.query.search,
+        req.query.role,
+        req.query.sellerStatus,
+      ),
+    });
   } catch (error) {
     sendControllerError(res, error, "Failed to fetch users");
   }

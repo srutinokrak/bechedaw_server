@@ -8,6 +8,7 @@ import {
   getSales,
   patchCancelOrder,
   patchDeliverOrder,
+  patchSellerDeliverOrder,
   patchShipOrder,
   postOrder,
 } from "./orders.controller.js";
@@ -21,6 +22,7 @@ router.get("/admin", verifyToken, verifyAdmin, getAdminOrders);
 router.get("/:id", verifyToken, getOrder);
 router.patch("/:id/cancel", verifyToken, patchCancelOrder);
 router.patch("/:id/ship", verifyToken, verifyApprovedSeller, patchShipOrder);
+router.patch("/:id/seller-deliver", verifyToken, verifyApprovedSeller, patchSellerDeliverOrder);
 router.patch("/:id/deliver", verifyToken, patchDeliverOrder);
 
 export default router;

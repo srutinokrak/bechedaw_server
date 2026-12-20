@@ -1,5 +1,6 @@
-import type { Db } from "mongodb";
+import type { Db, Filter } from "mongodb";
 import { escapeRegex, HttpError } from "../shared/http.js";
+import type { User } from "./model.js";
 import { userIdFilter, userModule } from "./user.module.js";
 
 const editableProfileFields = ["name", "profileImage", "phone", "address"] as const;
@@ -19,7 +20,19 @@ export async function updateCurrentUser(
   input: Record<string, unknown>,
 ) {
   const updates: Record<string, string> = {};
-  for (const field of editableProfileFields) {
+  const requestedFields: string[] = [...editableProfileFields];
+  if (input.businessName !== undefined || input.businessDescription !== undefined) {
+    const account = await userModule.collection(db).findOne(userIdFilter(userId), {
+      projection: { role: 1, sellerStatus: 1 },
+    });
+    if (!account) throw new HttpError(404, "User profile not found");
+    if (account.role !== "seller" || account.sellerStatus !== "approved") {
+      throw new HttpError(403, "Approved seller access required");
+    }
+    requestedFields.push("businessName", "businessDescription");
+  }
+
+  for (const field of requestedFields) {
     const value = input[field];
     if (value === undefined) continue;
     if (typeof value !== "string" || (field === "name" && !value.trim())) {
@@ -40,20 +53,37 @@ export async function updateCurrentUser(
   return user;
 }
 
-export async function listUsers(db: Db, search: unknown) {
+export async function listUsers(
+  db: Db,
+  search: unknown,
+  role: unknown,
+  sellerStatus: unknown,
+) {
   if (search !== undefined && typeof search !== "string") {
     throw new HttpError(400, "Search must be a string");
   }
+  if (role !== undefined && role !== "admin" && role !== "user" && role !== "seller") {
+    throw new HttpError(400, "Invalid user role");
+  }
+  if (
+    sellerStatus !== undefined &&
+    sellerStatus !== "pending" &&
+    sellerStatus !== "approved" &&
+    sellerStatus !== "rejected"
+  ) {
+    throw new HttpError(400, "Invalid seller status");
+  }
   const searchText = typeof search === "string" ? search.trim() : "";
   const safeSearch = escapeRegex(searchText);
-  const filter = searchText
-    ? {
-        $or: [
-          { name: { $regex: safeSearch, $options: "i" } },
-          { email: { $regex: safeSearch, $options: "i" } },
-        ],
-      }
-    : {};
+  const filter: Filter<User> = {};
+  if (searchText) {
+    filter.$or = [
+      { name: { $regex: safeSearch, $options: "i" } },
+      { email: { $regex: safeSearch, $options: "i" } },
+    ];
+  }
+  if (role !== undefined) filter.role = role;
+  if (sellerStatus !== undefined) filter.sellerStatus = sellerStatus;
   return userModule
     .collection(db)
     .find(filter, { projection: { password: 0 } })

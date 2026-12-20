@@ -8,6 +8,7 @@ import {
   listBuyerOrders,
   listSellerOrders,
   markOrderDelivered,
+  markOrderDeliveredBySeller,
   markOrderShipped,
 } from "./orders.service.js";
 
@@ -46,7 +47,7 @@ export async function getSales(req: Request, res: Response): Promise<void> {
 
 export async function getAdminOrders(req: Request, res: Response): Promise<void> {
   try {
-    const orders = await listAllOrders(req.database, req.query.status, req.query.paymentStatus);
+    const orders = await listAllOrders(req.database, req.query);
     res.json({ success: true, orders });
   } catch (error) {
     sendControllerError(res, error, "Failed to fetch orders");
@@ -88,6 +89,15 @@ export async function patchShipOrder(req: Request, res: Response): Promise<void>
 export async function patchDeliverOrder(req: Request, res: Response): Promise<void> {
   try {
     await markOrderDelivered(req.database, req.params.id, requireUserId(req));
+    res.json({ success: true, message: "Order marked as delivered" });
+  } catch (error) {
+    sendControllerError(res, error, "Failed to update order");
+  }
+}
+
+export async function patchSellerDeliverOrder(req: Request, res: Response): Promise<void> {
+  try {
+    await markOrderDeliveredBySeller(req.database, req.params.id, requireUserId(req));
     res.json({ success: true, message: "Order marked as delivered" });
   } catch (error) {
     sendControllerError(res, error, "Failed to update order");
