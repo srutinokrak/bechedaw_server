@@ -1,7 +1,7 @@
 import type { Db, Filter } from "mongodb";
 import { getMongoClient } from "../../config/db.js";
 import { HttpError, parseObjectId } from "../shared/http.js";
-import { userModule } from "../user/user.module.js";
+import { userIdFilter, userModule } from "../user/user.module.js";
 import { sellerApplicationsModule } from "./sellerApplications.module.js";
 import type { SellerApplication } from "./model.js";
 
@@ -20,7 +20,7 @@ export async function applyToSell(
   const businessName = requiredText(input.businessName, "Business name");
   const businessDescription = requiredText(input.businessDescription, "Business description");
   const nidOrDocument = requiredText(input.nidOrDocument, "NID or document");
-  const user = await userModule.collection(db).findOne({ _id: userId });
+  const user = await userModule.collection(db).findOne(userIdFilter(userId));
   if (!user) throw new HttpError(404, "User account not found");
   if (user.isBanned) throw new HttpError(403, "This account cannot apply to become a seller");
   if (user.role !== "user") throw new HttpError(409, "Only buyer accounts can apply to become sellers");
@@ -87,7 +87,7 @@ export async function reviewSellerApplication(
         throw new HttpError(409, "This seller application has already been reviewed");
       }
 
-      const user = await users.findOne({ _id: application.userId }, { session });
+      const user = await users.findOne(userIdFilter(application.userId), { session });
       if (!user) throw new HttpError(404, "Applicant account not found");
 
       const update = await collection.updateOne(
@@ -109,7 +109,7 @@ export async function reviewSellerApplication(
       }
 
       const userUpdate = await users.updateOne(
-        { _id: application.userId },
+        userIdFilter(application.userId),
         status === "approved"
           ? {
               $set: {

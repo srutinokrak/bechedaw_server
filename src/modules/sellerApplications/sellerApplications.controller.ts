@@ -15,7 +15,7 @@ function requireUserId(req: Request): string {
 
 export async function postApplication(req: Request, res: Response): Promise<void> {
   try {
-    const application = await applyToSell(req.database, requireUserId(req), req.body);
+    const application = await applyToSell(req.database, requireUserId(req), req.body ?? {});
     res.status(201).json({ success: true, application });
   } catch (error) {
     sendControllerError(res, error, "Failed to submit seller application");

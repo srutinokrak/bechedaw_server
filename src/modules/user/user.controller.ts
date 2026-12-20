@@ -32,7 +32,7 @@ export async function patchMe(req: Request, res: Response): Promise<void> {
   try {
     res.json({
       success: true,
-      user: await updateCurrentUser(req.database, currentUserId(req), req.body),
+      user: await updateCurrentUser(req.database, currentUserId(req), req.body ?? {}),
     });
   } catch (error) {
     sendControllerError(res, error, "Failed to update user profile");

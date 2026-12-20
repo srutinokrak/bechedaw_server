@@ -4,6 +4,7 @@ import {
   cancelOrder,
   createOrder,
   getOrderForUser,
+  listAllOrders,
   listBuyerOrders,
   listSellerOrders,
   markOrderDelivered,
@@ -18,7 +19,7 @@ function requireUserId(req: Request): string {
 
 export async function postOrder(req: Request, res: Response): Promise<void> {
   try {
-    const order = await createOrder(req.database, requireUserId(req), req.body);
+    const order = await createOrder(req.database, requireUserId(req), req.body ?? {});
     res.status(201).json({ success: true, order });
   } catch (error) {
     sendControllerError(res, error, "Failed to create order");
@@ -40,6 +41,15 @@ export async function getSales(req: Request, res: Response): Promise<void> {
     res.json({ success: true, orders });
   } catch (error) {
     sendControllerError(res, error, "Failed to fetch seller orders");
+  }
+}
+
+export async function getAdminOrders(req: Request, res: Response): Promise<void> {
+  try {
+    const orders = await listAllOrders(req.database, req.query.status, req.query.paymentStatus);
+    res.json({ success: true, orders });
+  } catch (error) {
+    sendControllerError(res, error, "Failed to fetch orders");
   }
 }
 

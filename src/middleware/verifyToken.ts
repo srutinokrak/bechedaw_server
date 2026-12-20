@@ -1,5 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
+import type { User } from "../modules/user/model.js";
+import { userIdFilter, userModule } from "../modules/user/user.module.js";
 
 export type AuthenticatedUser = {
   id: string;
@@ -60,51 +62,59 @@ export async function verifyToken(
     return;
   }
 
+  let payload: JWTPayload;
   try {
     const authOrigin = getAuthOrigin();
     const verificationOptions: Parameters<typeof jwtVerify>[2] = {
       issuer: process.env.JWT_ISSUER ?? authOrigin,
       audience: process.env.JWT_AUDIENCE ?? authOrigin,
-    }
-
-    const { payload } = await jwtVerify(token, remoteJwks, verificationOptions);
-    const id = typeof payload.sub === "string" ? payload.sub : undefined;
-
-    if (!id) {
-      res.status(401).json({ success: false, message: "Invalid authentication token" });
-      return;
-    }
-
-    const user: AuthenticatedUser = { id };
-
-    if (typeof payload.email === "string") {
-      user.email = payload.email;
-    }
-
-    if (typeof payload.name === "string") {
-      user.name = payload.name;
-    }
-
-    if (
-      payload.role === "admin" ||
-      payload.role === "user" ||
-      payload.role === "seller"
-    ) {
-      user.role = payload.role;
-    }
-
-    if (
-      payload.sellerStatus === "pending" ||
-      payload.sellerStatus === "approved" ||
-      payload.sellerStatus === "rejected"
-    ) {
-      user.sellerStatus = payload.sellerStatus;
-    }
-
-    req.user = user;
-
-    next();
+    };
+    ({ payload } = await jwtVerify(token, remoteJwks, verificationOptions));
   } catch {
     res.status(401).json({ success: false, message: "Invalid or expired authentication token" });
+    return;
   }
+
+  const id = typeof payload.sub === "string" ? payload.sub : undefined;
+  if (!id) {
+    res.status(401).json({ success: false, message: "Invalid authentication token" });
+    return;
+  }
+
+  let account: User | null;
+  try {
+    account = await userModule.collection(req.database).findOne(
+      userIdFilter(id),
+      { projection: { role: 1, sellerStatus: 1, isBanned: 1, email: 1, name: 1 } },
+    );
+  } catch (error) {
+    next(error);
+    return;
+  }
+  if (!account) {
+    res.status(401).json({ success: false, message: "Authentication account not found" });
+    return;
+  }
+  if (account.isBanned) {
+    res.status(403).json({ success: false, message: "This account is unavailable" });
+    return;
+  }
+
+  const user: AuthenticatedUser = { id };
+
+  if (typeof account.email === "string") user.email = account.email;
+  if (typeof account.name === "string") user.name = account.name;
+  if (account.role === "admin" || account.role === "user" || account.role === "seller") {
+    user.role = account.role;
+  }
+  if (
+    account.sellerStatus === "pending" ||
+    account.sellerStatus === "approved" ||
+    account.sellerStatus === "rejected"
+  ) {
+    user.sellerStatus = account.sellerStatus;
+  }
+
+  req.user = user;
+  next();
 }

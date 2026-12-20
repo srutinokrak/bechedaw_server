@@ -274,12 +274,30 @@ export async function listPaymentsForUser(db: Db, userId: string) {
 }
 
 export async function listAllPayments(db: Db) {
-  return paymentsModule
+  const payments = await paymentsModule
     .collection(db)
     .find({})
     .sort({ createdAt: -1 })
     .limit(500)
     .toArray();
+  const orderIds = payments.map((payment) => parseObjectId(payment.orderId));
+  const orders = orderIds.length
+    ? await ordersModule
+        .collection(db)
+        .find({ _id: { $in: orderIds } })
+        .toArray()
+    : [];
+  const orderById = new Map(
+    orders.map((order) => [order._id?.toHexString() ?? "", order]),
+  );
+  return payments.map((payment) => {
+    const order = orderById.get(payment.orderId);
+    return {
+      ...payment,
+      buyerId: order?.buyerId ?? null,
+      sellerId: order?.sellerId ?? null,
+    };
+  });
 }
 
 export async function refundOrderPayment(db: Db, orderId: unknown) {

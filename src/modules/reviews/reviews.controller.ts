@@ -16,7 +16,7 @@ function requireUserId(req: Request): string {
 
 export async function postReview(req: Request, res: Response): Promise<void> {
   try {
-    const review = await createReview(req.database, requireUserId(req), req.body);
+    const review = await createReview(req.database, requireUserId(req), req.body ?? {});
     res.status(201).json({ success: true, review });
   } catch (error) {
     sendControllerError(res, error, "Failed to submit review");

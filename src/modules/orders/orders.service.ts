@@ -1,7 +1,8 @@
-import type { Db } from "mongodb";
+import type { Db, Filter } from "mongodb";
 import { HttpError, parseObjectId } from "../shared/http.js";
 import { listingsModule } from "../listings/listings.module.js";
 import { ordersModule } from "./orders.module.js";
+import type { Order } from "./model.js";
 
 function requiredText(value: unknown, field: string): string {
   if (typeof value !== "string" || !value.trim()) {
@@ -71,6 +72,44 @@ export async function listSellerOrders(db: Db, sellerId: string) {
     .find({ sellerId })
     .sort({ createdAt: -1 })
     .limit(200)
+    .toArray();
+}
+
+export async function listAllOrders(db: Db, status: unknown, paymentStatus: unknown) {
+  const statuses: readonly Order["status"][] = [
+    "pending",
+    "confirmed",
+    "shipped",
+    "delivered",
+    "cancelled",
+    "refunded",
+  ];
+  const paymentStatuses: readonly Order["paymentStatus"][] = [
+    "unpaid",
+    "paid",
+    "failed",
+    "refunded",
+  ];
+  if (status !== undefined && (typeof status !== "string" || !statuses.includes(status as Order["status"]))) {
+    throw new HttpError(400, "Invalid order status");
+  }
+  if (
+    paymentStatus !== undefined &&
+    (typeof paymentStatus !== "string" ||
+      !paymentStatuses.includes(paymentStatus as Order["paymentStatus"]))
+  ) {
+    throw new HttpError(400, "Invalid payment status");
+  }
+  const filter: Filter<Order> = {};
+  if (status !== undefined) filter.status = status as Order["status"];
+  if (paymentStatus !== undefined) {
+    filter.paymentStatus = paymentStatus as Order["paymentStatus"];
+  }
+  return ordersModule
+    .collection(db)
+    .find(filter)
+    .sort({ createdAt: -1 })
+    .limit(500)
     .toArray();
 }
 

@@ -1,8 +1,9 @@
 import { Router } from "express";
-import { verifyApprovedSeller } from "../../middleware/verifyAdmin.js";
+import { verifyAdmin, verifyApprovedSeller } from "../../middleware/verifyAdmin.js";
 import { verifyToken } from "../../middleware/verifyToken.js";
 import {
   getMyOrders,
+  getAdminOrders,
   getOrder,
   getSales,
   patchCancelOrder,
@@ -16,6 +17,7 @@ const router = Router();
 router.post("/", verifyToken, postOrder);
 router.get("/mine", verifyToken, getMyOrders);
 router.get("/sales", verifyToken, verifyApprovedSeller, getSales);
+router.get("/admin", verifyToken, verifyAdmin, getAdminOrders);
 router.get("/:id", verifyToken, getOrder);
 router.patch("/:id/cancel", verifyToken, patchCancelOrder);
 router.patch("/:id/ship", verifyToken, verifyApprovedSeller, patchShipOrder);

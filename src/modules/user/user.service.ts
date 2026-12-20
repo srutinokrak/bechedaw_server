@@ -1,12 +1,12 @@
 import type { Db } from "mongodb";
 import { escapeRegex, HttpError } from "../shared/http.js";
-import { userModule } from "./user.module.js";
+import { userIdFilter, userModule } from "./user.module.js";
 
 const editableProfileFields = ["name", "profileImage", "phone", "address"] as const;
 
 export async function getCurrentUser(db: Db, userId: string) {
   const user = await userModule.collection(db).findOne(
-    { _id: userId },
+    userIdFilter(userId),
     { projection: { password: 0 } },
   );
   if (!user) throw new HttpError(404, "User profile not found");
@@ -32,7 +32,7 @@ export async function updateCurrentUser(
   }
 
   const user = await userModule.collection(db).findOneAndUpdate(
-    { _id: userId },
+    userIdFilter(userId),
     { $set: { ...updates, updatedAt: new Date() } },
     { returnDocument: "after", projection: { password: 0 } },
   );
@@ -72,22 +72,22 @@ export async function setUserBanned(
     throw new HttpError(400, "isBanned must be a boolean");
   }
   if (userId === adminId) throw new HttpError(409, "You cannot change your own account status");
-  const target = await userModule.collection(db).findOne({ _id: userId });
+  const target = await userModule.collection(db).findOne(userIdFilter(userId));
   if (!target) throw new HttpError(404, "User not found");
   if (target.role === "admin") throw new HttpError(409, "Admin accounts cannot be changed here");
   const result = await userModule.collection(db).updateOne(
-    { _id: userId },
+    userIdFilter(userId),
     { $set: { isBanned, updatedAt: new Date() } },
   );
   if (!result.matchedCount) throw new HttpError(404, "User not found");
 }
 
 export async function promoteUserToSeller(db: Db, userId: string) {
-  const target = await userModule.collection(db).findOne({ _id: userId });
+  const target = await userModule.collection(db).findOne(userIdFilter(userId));
   if (!target) throw new HttpError(404, "User not found");
   if (target.isBanned) throw new HttpError(403, "Banned accounts cannot be promoted");
   const result = await userModule.collection(db).updateOne(
-    { _id: userId, role: "user" },
+    { ...userIdFilter(userId), role: "user" },
     { $set: { role: "seller", sellerStatus: "pending", updatedAt: new Date() } },
   );
   if (!result.matchedCount) {
