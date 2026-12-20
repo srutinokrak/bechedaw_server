@@ -7,6 +7,9 @@ import userRoutes from "./modules/user/route.js";
 import sellerApplicationsRoutes from "./modules/sellerApplications/route.js";
 import categoriesRoutes from "./modules/categories/route.js";
 import listingsRoutes from "./modules/listings/route.js";
+import ordersRoutes from "./modules/orders/route.js";
+import paymentsRoutes from "./modules/payments/route.js";
+import reviewsRoutes from "./modules/reviews/route.js";
 
 const app = express();
 
@@ -24,6 +27,10 @@ app.use(
         : ["http://localhost:3000"],
     credentials: true,
   }),
+);
+app.use(
+  "/api/payments/webhook",
+  express.raw({ type: "application/json", limit: "1mb" }),
 );
 app.use(express.json({ limit: "1mb" }));
 app.use(databaseMiddleware);
@@ -48,6 +55,9 @@ app.use("/api/products", productRoutes);
 app.use("/api/categories", categoriesRoutes);
 
 app.use("/api/listings", listingsRoutes);
+app.use("/api/orders", ordersRoutes);
+app.use("/api/payments", paymentsRoutes);
+app.use("/api/reviews", reviewsRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ success: false, message: "Route not found" });

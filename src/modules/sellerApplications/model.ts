@@ -1,5 +1,7 @@
+import type { ObjectId } from "mongodb";
+
 export interface SellerApplication {
-  _id?: string;
+  _id?: ObjectId;
   userId: string;
   businessName: string;
   businessDescription: string;

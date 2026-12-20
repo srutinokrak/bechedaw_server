@@ -1,5 +1,7 @@
+import type { ObjectId } from "mongodb";
+
 export interface User {
-  _id?: string;
+  _id?: string | ObjectId;
   name: string;
   email: string;
   password: string;

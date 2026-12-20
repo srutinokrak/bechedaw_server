@@ -1,10 +1,14 @@
+import type { ObjectId } from "mongodb";
+
 export interface Payment {
-  _id: string;
+  _id?: ObjectId;
   orderId: string;
   transactionId: string;
   amount: number;
   method: string;
   status: "pending" | "paid" | "failed" | "refunded";
-  gatewayResponse?: any;
+  paymentIntentId?: string;
+  checkoutUrl?: string;
+  gatewayResponse?: Record<string, unknown>;
   createdAt: Date;
 }

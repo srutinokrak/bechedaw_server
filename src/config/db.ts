@@ -37,6 +37,14 @@ export function getDatabase(): Db {
   return database;
 }
 
+export function getMongoClient(): MongoClient {
+  if (!client) {
+    throw new Error("Database is not connected");
+  }
+
+  return client;
+}
+
 export async function closeDatabaseConnection(): Promise<void> {
   if (client) {
     await client.close();

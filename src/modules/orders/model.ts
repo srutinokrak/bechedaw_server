@@ -1,5 +1,7 @@
+import type { ObjectId } from "mongodb";
+
 export interface Order {
-  _id: string;
+  _id?: ObjectId;
   buyerId: string;
   sellerId: string;
   listingId: string;

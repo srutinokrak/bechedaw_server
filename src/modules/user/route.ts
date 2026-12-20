@@ -1,19 +1,21 @@
 import { Router } from "express";
+import { verifyAdmin } from "../../middleware/verifyAdmin.js";
 import { verifyToken } from "../../middleware/verifyToken.js";
-import type { Request, Response } from "express";
+import {
+  banUser,
+  getMe,
+  getUsers,
+  patchMe,
+  promoteSeller,
+} from "./user.controller.js";
 
 const router = Router();
 
-router.use(verifyToken);
-
-router.get("/", async (req: Request, res: Response) => {
-  try {
-    const db = req.database;
-    const users = await db.collection("users").find().toArray();
-    res.json({ success: true, users });
-  } catch (error) {
-    res.status(500).json({ success: false, message: "Failed to fetch users" });
-  }
-});
+router.get("/", verifyToken, getMe);
+router.get("/me", verifyToken, getMe);
+router.patch("/me", verifyToken, patchMe);
+router.get("/admin", verifyToken, verifyAdmin, getUsers);
+router.patch("/admin/:id/ban", verifyToken, verifyAdmin, banUser);
+router.patch("/admin/:id/promote-seller", verifyToken, verifyAdmin, promoteSeller);
 
 export default router;
