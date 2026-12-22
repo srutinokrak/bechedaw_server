@@ -1,5 +1,7 @@
-import type { Db, Filter } from "mongodb";
+import type { Db, Filter, UpdateFilter } from "mongodb";
+import { getMongoClient } from "../../config/db.js";
 import { escapeRegex, HttpError } from "../shared/http.js";
+import { sellerApplicationsModule } from "../sellerApplications/sellerApplications.module.js";
 import type { User } from "./model.js";
 import { userIdFilter, userModule } from "./user.module.js";
 
@@ -122,5 +124,66 @@ export async function promoteUserToSeller(db: Db, userId: string) {
   );
   if (!result.matchedCount) {
     throw new HttpError(409, "Only buyer accounts can be promoted");
+  }
+}
+
+export async function reviewPendingSeller(
+  db: Db,
+  userId: string,
+  status: unknown,
+  adminId: string,
+  rejectionReason: unknown,
+): Promise<void> {
+  if (status !== "approved" && status !== "rejected") {
+    throw new HttpError(400, "Status must be approved or rejected");
+  }
+  if (rejectionReason !== undefined && typeof rejectionReason !== "string") {
+    throw new HttpError(400, "Rejection reason must be a string");
+  }
+
+  const session = getMongoClient().startSession();
+  try {
+    await session.withTransaction(async () => {
+      const users = userModule.collection(db);
+      const user = await users.findOne(userIdFilter(userId), { session });
+      if (!user) throw new HttpError(404, "Seller account not found");
+      if (user.role !== "seller" || user.sellerStatus !== "pending") {
+        throw new HttpError(409, "Only pending seller accounts can be reviewed");
+      }
+
+      const reviewedAt = new Date();
+      const userUpdate: UpdateFilter<User> = status === "approved"
+        ? {
+            $set: { role: "seller" as const, sellerStatus: "approved" as const, updatedAt: reviewedAt },
+          }
+        : {
+            $set: { role: "user" as const, updatedAt: reviewedAt },
+            $unset: { sellerStatus: "" as const },
+          };
+      const result = await users.updateOne(
+        { ...userIdFilter(userId), role: "seller", sellerStatus: "pending" },
+        userUpdate,
+        { session },
+      );
+      if (!result.modifiedCount) {
+        throw new HttpError(409, "Seller account changed while it was being reviewed");
+      }
+
+      const reason = typeof rejectionReason === "string" ? rejectionReason.trim() : "";
+      await sellerApplicationsModule.collection(db).updateMany(
+        { userId, status: "pending" },
+        {
+          $set: {
+            status,
+            reviewedBy: adminId,
+            reviewedAt,
+            ...(status === "rejected" && reason ? { rejectionReason: reason } : {}),
+          },
+        },
+        { session },
+      );
+    });
+  } finally {
+    await session.endSession();
   }
 }

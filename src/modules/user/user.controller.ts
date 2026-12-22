@@ -4,6 +4,7 @@ import {
   getCurrentUser,
   listUsers,
   promoteUserToSeller,
+  reviewPendingSeller,
   setUserBanned,
   updateCurrentUser,
 } from "./user.service.js";
@@ -75,5 +76,20 @@ export async function promoteSeller(req: Request, res: Response): Promise<void> 
     res.json({ success: true, message: "Seller application is pending approval" });
   } catch (error) {
     sendControllerError(res, error, "Failed to promote user");
+  }
+}
+
+export async function reviewSellerAccount(req: Request, res: Response): Promise<void> {
+  try {
+    await reviewPendingSeller(
+      req.database,
+      routeParam(req, "id"),
+      req.body?.status,
+      currentUserId(req),
+      req.body?.rejectionReason,
+    );
+    res.json({ success: true, message: "Seller account reviewed" });
+  } catch (error) {
+    sendControllerError(res, error, "Failed to review seller account");
   }
 }
