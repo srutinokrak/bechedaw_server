@@ -9,6 +9,7 @@
  * Run: npx tsx scripts/fix-listing-category-refs.ts
  */
 import "dotenv/config";
+import type { Document, WithId } from "mongodb";
 import { connectToDatabase, closeDatabaseConnection } from "../src/config/db.js";
 
 const placeholderToCategoryName: Record<string, string> = {
@@ -19,9 +20,15 @@ const placeholderToCategoryName: Record<string, string> = {
 async function main(): Promise<void> {
   const db = await connectToDatabase();
 
-  const categories = await db.collection("categories").find().toArray();
+  const categories = await db
+    .collection<Document>("categories")
+    .find()
+    .toArray();
   const byName = new Map(
-    categories.map((category: any) => [String(category.name).toLowerCase(), category]),
+    categories.map((category: WithId<Document>) => [
+      typeof category.name === "string" ? category.name.trim().toLowerCase() : "",
+      category,
+    ]),
   );
 
   for (const [placeholder, categoryName] of Object.entries(placeholderToCategoryName)) {
@@ -29,19 +36,24 @@ async function main(): Promise<void> {
     if (!category) {
       throw new Error(`Category "${categoryName}" not found; aborting without changes.`);
     }
+    if (typeof category._id?.toHexString !== "function") {
+      throw new Error(`Category "${categoryName}" has an invalid _id; aborting without changes.`);
+    }
+
+    const categoryId = category._id.toHexString();
 
     const result = await db.collection("listings").updateMany(
       { categoryId: placeholder },
       {
         $set: {
-          categoryId: category._id.toHexString(),
+          categoryId,
           updatedAt: new Date(),
         },
       },
     );
 
     console.log(
-      `${placeholder} -> ${categoryName} (${category._id.toHexString()}): ` +
+      `${placeholder} -> ${categoryName} (${categoryId}): ` +
         `${result.matchedCount} matched, ${result.modifiedCount} updated`,
     );
   }
