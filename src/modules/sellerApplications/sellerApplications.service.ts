@@ -4,6 +4,7 @@ import { HttpError, parseObjectId } from "../shared/http.js";
 import { userIdFilter, userModule } from "../user/user.module.js";
 import { sellerApplicationsModule } from "./sellerApplications.module.js";
 import type { SellerApplication } from "./model.js";
+import { sendSellerApplicationNotification } from "../notifications/notifications.service.js";
 
 function requiredText(value: unknown, field: string): string {
   if (typeof value !== "string" || !value.trim()) {
@@ -75,6 +76,7 @@ export async function reviewSellerApplication(
   if (status !== "approved" && status !== "rejected") {
     throw new HttpError(400, "Status must be approved or rejected");
   }
+  const reason = status === "rejected" ? requiredText(rejectionReason, "Rejection reason") : undefined;
   const _id = parseObjectId(applicationId);
   const collection = sellerApplicationsModule.collection(db);
   const users = userModule.collection(db);
@@ -97,8 +99,8 @@ export async function reviewSellerApplication(
             status,
             reviewedBy: adminId,
             reviewedAt: new Date(),
-            ...(status === "rejected" && typeof rejectionReason === "string" && rejectionReason.trim()
-              ? { rejectionReason: rejectionReason.trim() }
+            ...(reason
+              ? { rejectionReason: reason }
               : {}),
           },
         },
@@ -129,8 +131,18 @@ export async function reviewSellerApplication(
       if (!userUpdate.modifiedCount) {
         throw new HttpError(409, "Applicant account changed during review");
       }
+      await sendSellerApplicationNotification(
+        db,
+        application.userId,
+        user.name || "User",
+        status,
+        String(_id),
+        reason,
+        session,
+      );
     });
   } finally {
     await session.endSession();
   }
+
 }

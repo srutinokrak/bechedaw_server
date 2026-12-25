@@ -1,4 +1,4 @@
-import type { Db, ObjectId } from "mongodb";
+import type { ClientSession, Db, ObjectId } from "mongodb";
 import { parseObjectId } from "../shared/http.js";
 
 export type NotificationType = 
@@ -32,14 +32,15 @@ export type InsertNotification = Omit<Notification, "_id" | "isRead" | "createdA
 
 export async function createNotification(
   db: Db,
-  notification: InsertNotification
+  notification: InsertNotification,
+  session?: ClientSession,
 ): Promise<Notification> {
   const createdAt = new Date();
   const result = await db.collection<Notification>("notifications").insertOne({
     ...notification,
     isRead: false,
     createdAt,
-  });
+  }, session ? { session } : {});
   return { ...notification, _id: result.insertedId, isRead: false, createdAt };
 }
 
@@ -108,7 +109,9 @@ export async function sendSellerApplicationNotification(
   userId: string,
   sellerName: string,
   applicationStatus: "approved" | "rejected",
-  applicationId: string
+  applicationId: string,
+  rejectionReason?: string,
+  session?: ClientSession,
 ): Promise<Notification> {
   const statusText = applicationStatus === "approved" ? "approved" : "rejected";
   const title = applicationStatus === "approved" 
@@ -116,11 +119,13 @@ export async function sendSellerApplicationNotification(
     : "Seller Application Rejected";
   const message = applicationStatus === "approved"
     ? `Congratulations ${sellerName}, your seller application has been approved! You can now create listings and access the seller dashboard.`
-    : `Your seller application has been rejected. Please contact support for more details.`;
+    : rejectionReason && rejectionReason.trim()
+      ? `Your seller application has been rejected. Reason: ${rejectionReason.trim()}. Please contact support for more details.`
+      : `Your seller application has been rejected. Please contact support for more details.`;
 
   return createNotification(db, {
     recipientId: userId,
-    recipientRole: "user",
+    recipientRole: applicationStatus === "approved" ? "seller" : "user",
     type:
       applicationStatus === "approved"
         ? "seller_application_approved"
@@ -129,7 +134,7 @@ export async function sendSellerApplicationNotification(
     message,
     relatedId: applicationId,
     relatedType: "application",
-  });
+  }, session);
 }
 
 export async function sendOrderPlacedNotification(
