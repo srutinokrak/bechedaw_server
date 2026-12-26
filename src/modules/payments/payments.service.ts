@@ -5,6 +5,8 @@ import { HttpError, parseObjectId } from "../shared/http.js";
 import { listingsModule } from "../listings/listings.module.js";
 import { ordersModule } from "../orders/orders.module.js";
 import { paymentsModule } from "./payments.module.js";
+import { sendOrderPlacedNotification, sendPaymentCompletedNotification } from "../notifications/notifications.service.js";
+import { userIdFilter, userModule } from "../user/user.module.js";
 
 function stripeClient(): Stripe {
   const secretKey = process.env.STRIPE_SECRET_KEY;
@@ -229,6 +231,19 @@ export async function processStripeWebhook(db: Db, rawBody: Buffer, signature: s
           $setOnInsert: { createdAt: new Date() },
         },
         { upsert: true, session: mongoSession },
+      );
+      const buyer = await userModule.collection(db).findOne(userIdFilter(order.buyerId), {
+        projection: { role: 1 }, session: mongoSession,
+      });
+      const listing = await listingsModule.collection(db).findOne({ _id: listingId }, {
+        projection: { title: 1 }, session: mongoSession,
+      });
+      await sendPaymentCompletedNotification(
+        db, order.buyerId, order.sellerId, _id.toHexString(), order.amount,
+        buyer?.role === "seller" ? "seller" : "user", mongoSession,
+      );
+      await sendOrderPlacedNotification(
+        db, order.buyerId, order.sellerId, _id.toHexString(), listing?.title ?? "Your listing", mongoSession,
       );
       disposition = "processed";
     });

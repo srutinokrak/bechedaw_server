@@ -142,7 +142,8 @@ export async function sendOrderPlacedNotification(
   buyerId: string,
   sellerId: string,
   orderId: string,
-  listingTitle: string
+  listingTitle: string,
+  session?: ClientSession
 ): Promise<Notification> {
   return createNotification(db, {
     recipientId: sellerId,
@@ -152,7 +153,7 @@ export async function sendOrderPlacedNotification(
     message: `${listingTitle} has been purchased! Check your dashboard for order details.`,
     relatedId: orderId,
     relatedType: "order",
-  });
+  }, session);
 }
 
 export async function sendPaymentCompletedNotification(
@@ -160,17 +161,19 @@ export async function sendPaymentCompletedNotification(
   buyerId: string,
   sellerId: string,
   orderId: string,
-  amount: number
+  amount: number,
+  buyerRole: "user" | "seller" = "user",
+  session?: ClientSession
 ): Promise<Notification> {
   return createNotification(db, {
-    recipientId: sellerId,
-    recipientRole: "seller",
+    recipientId: buyerId,
+    recipientRole: buyerRole,
     type: "payment_completed",
     title: "Payment Completed",
-    message: `Payment of ৳${amount} received for your order. Order status: confirmed`,
+    message: `Your payment of ৳${amount} was completed. Your order is confirmed.`,
     relatedId: orderId,
     relatedType: "order",
-  });
+  }, session);
 }
 
 export async function sendListingApprovalNotification(
