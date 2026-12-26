@@ -2,6 +2,12 @@
 
 The Express and TypeScript API for the Bechedaw community marketplace.
 
+Live API https://bechedaw-server-delta.vercel.app
+
+Live site https://bechedaw-client-blush.vercel.app
+
+Repository https://github.com/srutinokrak/bechedaw_server.git
+
 ## Features
 
 - MongoDB access through the native driver and modular routes and services.
@@ -57,3 +63,13 @@ The API health route is `/api/health`. The Stripe webhook route is `/api/payment
 ## Main packages
 
 Express, TypeScript, MongoDB, dotenv, CORS, jose, Stripe, and the Google Gen AI SDK.
+
+## Test accounts
+
+| Role | Test email | Password |
+| --- | --- | --- |
+| Admin | To be provided | Provided separately |
+| Buyer | To be provided | Provided separately |
+| Seller | To be provided | Provided separately |
+
+Share dedicated test credentials through the assignment submission channel.
