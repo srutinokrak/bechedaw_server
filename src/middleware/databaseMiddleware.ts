@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import type { Db } from "mongodb";
-import { getDatabase } from "../config/db.js";
+import { connectToDatabase } from "../config/db.js";
 
 declare global {
   namespace Express {
@@ -10,13 +10,13 @@ declare global {
   }
 }
 
-export function databaseMiddleware(
+export async function databaseMiddleware(
   req: Request,
   _res: Response,
   next: NextFunction,
-): void {
+): Promise<void> {
   try {
-    req.database = getDatabase();
+    req.database = await connectToDatabase();
     next();
   } catch (error) {
     next(error);
