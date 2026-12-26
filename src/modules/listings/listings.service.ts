@@ -19,6 +19,7 @@ export type ListingQuery = {
   location?: unknown;
   sortBy?: unknown;
   sortOrder?: unknown;
+  featured?: unknown;
 };
 
 function optionalString(value: unknown, field: string): string | undefined {
@@ -118,6 +119,10 @@ export async function listPublicListings(db: Db, query: ListingQuery) {
     status: { $in: ["approved", "active"] },
     isActive: { $ne: false },
   };
+  if (query.featured !== undefined && query.featured !== "true" && query.featured !== "false") {
+    throw new HttpError(400, "Featured must be true or false");
+  }
+  if (query.featured === "true") filter.isFeatured = true;
   if (search) {
     const safeSearch = escapeRegex(search);
     filter.$or = [

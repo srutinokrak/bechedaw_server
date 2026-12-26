@@ -12,6 +12,7 @@ import paymentsRoutes from "./modules/payments/route.js";
 import reviewsRoutes from "./modules/reviews/route.js";
 import analyticsRoutes from "./modules/analytics/route.js";
 import notificationsRoutes from "./modules/notifications/notifications.route.js";
+import assistantRoutes from "./modules/assistant/route.js";
 
 const app = express();
 
@@ -62,6 +63,7 @@ app.use("/api/payments", paymentsRoutes);
 app.use("/api/reviews", reviewsRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/notifications", notificationsRoutes);
+app.use("/api/assistant", assistantRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ success: false, message: "Route not found" });
